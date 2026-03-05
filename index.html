@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Laboratorio de Reparto Justo — Brams & Taylor</title>
+  <style>
+    :root {
+      --bg: #f7f9fc;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --primary: #2563eb;
+      --accent: #0ea5e9;
+      --ok: #059669;
+      --warn: #d97706;
+      --danger: #dc2626;
+      --line: #dbe4f0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      color: var(--text);
+      background: linear-gradient(120deg, #eef2ff 0%, #f8fafc 50%, #ecfeff 100%);
+    }
+    .container {
+      max-width: 1200px;
+      margin: 2rem auto;
+      padding: 0 1rem 2rem;
+      display: grid;
+      gap: 1rem;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 1rem;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
+    }
+    h1, h2, h3 { margin: 0 0 .6rem 0; }
+    p { margin: .4rem 0; }
+    .muted { color: var(--muted); font-size: .95rem; }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .5rem;
+      align-items: center;
+    }
+    button, select, input {
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      padding: .45rem .65rem;
+      font-size: .95rem;
+      background: #fff;
+    }
+    button {
+      cursor: pointer;
+      background: var(--primary);
+      color: white;
+      border-color: var(--primary);
+    }
+    button.secondary {
+      background: #fff;
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+    button.warn {
+      background: #fff;
+      color: var(--warn);
+      border-color: var(--warn);
+    }
+    button.ok {
+      background: var(--ok);
+      border-color: var(--ok);
+      color: #fff;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: .75rem;
+      font-size: .92rem;
+    }
+    th, td {
+      border: 1px solid var(--line);
+      padding: .45rem;
+      text-align: center;
+    }
+    th {
+      background: #eff6ff;
+      position: sticky;
+      top: 0;
+    }
+    .table-wrap {
+      overflow: auto;
+      max-height: 45vh;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+    }
+    .step {
+      border-left: 4px solid var(--accent);
+      padding: .6rem .8rem;
+      margin: .5rem 0;
+      background: #f8fbff;
+      border-radius: 8px;
+    }
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: .6rem;
+    }
+    .metric {
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: .7rem;
+    }
+    .badge {
+      display: inline-block;
+      font-size: .8rem;
+      border-radius: 999px;
+      padding: .2rem .55rem;
+      margin-left: .4rem;
+      border: 1px solid;
+    }
+    .badge.ok { color: var(--ok); border-color: #a7f3d0; background: #ecfdf5; }
+    .badge.warn { color: var(--warn); border-color: #fde68a; background: #fffbeb; }
+    .badge.danger { color: var(--danger); border-color: #fecaca; background: #fef2f2; }
+    .row { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+  </style>
+</head>
+<body>
+  <div class="container" id="exportArea">
+    <div class="card">
+      <h1>Simulador / Laboratorio de Reparto Justo</h1>
+      <p class="muted">
+        Basado en principios de negociación distributiva y en la idea de <strong>reparto inmejorable</strong> (Brams y Taylor), con enfoque didáctico.
+        Esta versión usa una aproximación computacional para bienes indivisibles: evalúa asignaciones y selecciona una con mejor equilibrio de utilidad.
+      </p>
+      <div class="controls">
+        <label>Ejemplo:</label>
+        <select id="exampleSelect"></select>
+        <button class="secondary" id="loadExampleBtn">Cargar ejemplo</button>
+        <button class="secondary" id="addPersonBtn">+ Persona</button>
+        <button class="secondary" id="addItemBtn">+ Bien</button>
+        <button class="warn" id="removePersonBtn">- Persona</button>
+        <button class="warn" id="removeItemBtn">- Bien</button>
+        <button class="ok" id="solveBtn">Resolver paso a paso</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>1) Matriz de valoraciones</h2>
+      <p class="muted">Asigna puntos (0 a 100) según el valor subjetivo que cada persona da a cada bien.</p>
+      <div class="table-wrap">
+        <table id="valuationTable"></table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>2) Desarrollo didáctico paso por paso</h2>
+      <div id="steps"></div>
+    </div>
+
+    <div class="card">
+      <h2>3) Resultado del reparto</h2>
+      <div id="allocation"></div>
+      <div class="metrics" id="metrics"></div>
+      <div class="row" style="margin-top: .8rem;">
+        <button id="exportPdfBtn">Exportar PDF</button>
+        <button id="exportExcelBtn" class="secondary">Exportar Excel</button>
+      </div>
+      <p class="muted">Nota: Para clases, puedes modificar valores y volver a resolver para comparar escenarios.</p>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script>
+    const examples = [
+      {
+        name: 'Ejemplo del libro (Ana vs Bruno)',
+        persons: ['Ana', 'Bruno'],
+        items: ['Casa de playa', 'Auto', 'Colección de arte', 'Ahorros'],
+        values: [
+          [40, 25, 20, 15],
+          [20, 30, 35, 15]
+        ]
+      },
+      {
+        name: 'Ejemplo 2 (herencia entre 3 hermanos)',
+        persons: ['Carla', 'Diego', 'Elena'],
+        items: ['Departamento', 'Terreno', 'Negocio familiar', 'Vehículo'],
+        values: [
+          [35, 30, 20, 15],
+          [25, 20, 40, 15],
+          [20, 35, 30, 15]
+        ]
+      },
+      {
+        name: 'Ejemplo 3 (socios y activos)',
+        persons: ['Fundador A', 'Fundador B', 'Fundador C'],
+        items: ['Marca', 'Maquinaria', 'Cartera de clientes', 'Patente'],
+        values: [
+          [30, 25, 30, 15],
+          [20, 40, 25, 15],
+          [25, 20, 25, 30]
+        ]
+      }
+    ];
+
+    let state = JSON.parse(JSON.stringify(examples[0]));
+    let lastResult = null;
+
+    const exampleSelect = document.getElementById('exampleSelect');
+    const valuationTable = document.getElementById('valuationTable');
+    const stepsDiv = document.getElementById('steps');
+    const allocationDiv = document.getElementById('allocation');
+    const metricsDiv = document.getElementById('metrics');
+
+    function initExamples() {
+      examples.forEach((ex, i) => {
+        const opt = document.createElement('option');
+        opt.value = i;
+        opt.textContent = ex.name;
+        exampleSelect.appendChild(opt);
+      });
+    }
+
+    function normalizeRow(values) {
+      const sum = values.reduce((a, b) => a + b, 0) || 1;
+      return values.map(v => Math.max(0, Math.round((v / sum) * 100)));
+    }
+
+    function renderTable() {
+      valuationTable.innerHTML = '';
+      const head = document.createElement('tr');
+      head.innerHTML = `<th>Persona \\ Bien</th>${state.items.map((it, j) => `<th><input value="${it}" data-type="item-name" data-col="${j}" /></th>`).join('')}`;
+      valuationTable.appendChild(head);
+
+      state.persons.forEach((p, i) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td><input value="${p}" data-type="person-name" data-row="${i}" /></td>` + state.items.map((_, j) => {
+          const v = state.values[i][j] ?? 0;
+          return `<td><input type="number" min="0" max="100" value="${v}" data-type="value" data-row="${i}" data-col="${j}" style="width:78px"/></td>`;
+        }).join('');
+        valuationTable.appendChild(tr);
+      });
+
+      valuationTable.querySelectorAll('input').forEach(input => {
+        input.addEventListener('change', onTableChange);
+      });
+    }
+
+    function onTableChange(e) {
+      const t = e.target;
+      const type = t.dataset.type;
+      if (type === 'item-name') {
+        state.items[+t.dataset.col] = t.value || `Bien ${+t.dataset.col + 1}`;
+      } else if (type === 'person-name') {
+        state.persons[+t.dataset.row] = t.value || `Persona ${+t.dataset.row + 1}`;
+      } else if (type === 'value') {
+        const i = +t.dataset.row, j = +t.dataset.col;
+        state.values[i][j] = Math.max(0, Math.min(100, Number(t.value) || 0));
+        state.values[i] = normalizeRow(state.values[i]);
+        renderTable();
+      }
+    }
+
+    function addPerson() {
+      const id = state.persons.length + 1;
+      state.persons.push(`Persona ${id}`);
+      state.values.push(Array(state.items.length).fill(Math.round(100 / state.items.length)));
+      renderTable();
+    }
+
+    function addItem() {
+      const id = state.items.length + 1;
+      state.items.push(`Bien ${id}`);
+      state.values.forEach(row => {
+        row.push(10);
+        const normalized = normalizeRow(row);
+        row.splice(0, row.length, ...normalized);
+      });
+      renderTable();
+    }
+
+    function removePerson() {
+      if (state.persons.length <= 2) return alert('Mínimo 2 personas.');
+      state.persons.pop();
+      state.values.pop();
+      renderTable();
+    }
+
+    function removeItem() {
+      if (state.items.length <= 2) return alert('Mínimo 2 bienes.');
+      state.items.pop();
+      state.values.forEach(row => {
+        row.pop();
+        const normalized = normalizeRow(row);
+        row.splice(0, row.length, ...normalized);
+      });
+      renderTable();
+    }
+
+    function evaluateAllocation(assign) {
+      const utilities = Array(state.persons.length).fill(0);
+      assign.forEach((owner, itemIdx) => {
+        utilities[owner] += state.values[owner][itemIdx];
+      });
+
+      let envyCount = 0;
+      for (let i = 0; i < state.persons.length; i++) {
+        const own = assign.reduce((s, owner, itemIdx) => owner === i ? s + state.values[i][itemIdx] : s, 0);
+        for (let k = 0; k < state.persons.length; k++) {
+          if (k === i) continue;
+          const otherBundleByI = assign.reduce((s, owner, itemIdx) => owner === k ? s + state.values[i][itemIdx] : s, 0);
+          if (otherBundleByI > own) envyCount++;
+        }
+      }
+
+      const minU = Math.min(...utilities);
+      const sumU = utilities.reduce((a, b) => a + b, 0);
+      const variance = utilities.reduce((s, u) => s + Math.pow(u - sumU / utilities.length, 2), 0) / utilities.length;
+
+      return { utilities, envyCount, minU, sumU, variance };
+    }
+
+    function* allAllocations(numItems, numPersons) {
+      const arr = Array(numItems).fill(0);
+      while (true) {
+        yield arr.slice();
+        let idx = numItems - 1;
+        while (idx >= 0 && arr[idx] === numPersons - 1) {
+          arr[idx] = 0;
+          idx--;
+        }
+        if (idx < 0) break;
+        arr[idx]++;
+      }
+    }
+
+    function solve() {
+      const numPersons = state.persons.length;
+      const numItems = state.items.length;
+      const totalComb = Math.pow(numPersons, numItems);
+
+      stepsDiv.innerHTML = '';
+      const steps = [];
+      steps.push(`Paso 1. Se capturan valoraciones subjetivas por persona (cada fila suma ~100).`);
+      steps.push(`Paso 2. Se generan todas las asignaciones posibles (${numPersons}^${numItems} = ${totalComb.toLocaleString()} combinaciones).`);
+
+      if (totalComb > 250000) {
+        steps.push('Advertencia: el número de combinaciones es alto. Para clase, se recomiendan menos bienes/personas.');
+      }
+
+      let best = null;
+      let inspected = 0;
+      for (const assign of allAllocations(numItems, numPersons)) {
+        inspected++;
+        const ev = evaluateAllocation(assign);
+        if (!best) {
+          best = { assign, ...ev };
+          continue;
+        }
+
+        const better =
+          (ev.minU > best.minU) ||
+          (ev.minU === best.minU && ev.envyCount < best.envyCount) ||
+          (ev.minU === best.minU && ev.envyCount === best.envyCount && ev.variance < best.variance) ||
+          (ev.minU === best.minU && ev.envyCount === best.envyCount && ev.variance === best.variance && ev.sumU > best.sumU);
+
+        if (better) best = { assign, ...ev };
+      }
+
+      steps.push(`Paso 3. Se evalúan ${inspected.toLocaleString()} asignaciones con criterios de justicia:`);
+      steps.push('• Maximizar utilidad mínima individual (equilibrio básico).');
+      steps.push('• Minimizar envidia (comparación entre canastas).');
+      steps.push('• Minimizar dispersión entre utilidades.');
+      steps.push('• Desempate por mayor utilidad total.');
+      steps.push('Paso 4. Se selecciona la alternativa más equilibrada como aproximación didáctica al “reparto inmejorable”.');
+
+      steps.forEach(s => {
+        const d = document.createElement('div');
+        d.className = 'step';
+        d.textContent = s;
+        stepsDiv.appendChild(d);
+      });
+
+      renderResult(best);
+      lastResult = best;
+    }
+
+    function renderResult(best) {
+      const bundles = state.persons.map(() => []);
+      best.assign.forEach((owner, itemIdx) => bundles[owner].push(state.items[itemIdx]));
+
+      allocationDiv.innerHTML = '<h3>Asignación recomendada</h3>' + bundles.map((b, i) =>
+        `<p><strong>${state.persons[i]}:</strong> ${b.length ? b.join(', ') : 'Sin bienes'} (utilidad: ${best.utilities[i]})</p>`
+      ).join('');
+
+      const envyBadge = best.envyCount === 0
+        ? '<span class="badge ok">Sin envidia detectada</span>'
+        : `<span class="badge warn">Envidias detectadas: ${best.envyCount}</span>`;
+
+      metricsDiv.innerHTML = `
+        <div class="metric"><strong>Utilidad mínima</strong><br>${best.minU}</div>
+        <div class="metric"><strong>Utilidad total</strong><br>${best.sumU}</div>
+        <div class="metric"><strong>Dispersión</strong><br>${best.variance.toFixed(2)}</div>
+        <div class="metric"><strong>Estado de envidia</strong><br>${envyBadge}</div>
+      `;
+    }
+
+    function exportPDF() {
+      if (!lastResult) return alert('Primero resuelve un escenario.');
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+      let y = 12;
+      doc.setFontSize(14);
+      doc.text('Laboratorio de Reparto Justo', 12, y);
+      y += 8;
+      doc.setFontSize(10);
+      doc.text('Resumen de simulación (Brams & Taylor - aproximación didáctica)', 12, y);
+      y += 8;
+
+      state.persons.forEach((p, i) => {
+        const items = state.items.filter((_, idx) => lastResult.assign[idx] === i).join(', ') || 'Sin bienes';
+        doc.text(`${p}: ${items} | utilidad=${lastResult.utilities[i]}`, 12, y);
+        y += 6;
+      });
+      y += 4;
+      doc.text(`Utilidad mínima: ${lastResult.minU}`, 12, y); y += 6;
+      doc.text(`Utilidad total: ${lastResult.sumU}`, 12, y); y += 6;
+      doc.text(`Dispersión: ${lastResult.variance.toFixed(2)}`, 12, y); y += 6;
+      doc.text(`Envidias detectadas: ${lastResult.envyCount}`, 12, y);
+
+      doc.save('reparto-justo-laboratorio.pdf');
+    }
+
+    function exportExcel() {
+      if (!lastResult) return alert('Primero resuelve un escenario.');
+      const wb = XLSX.utils.book_new();
+
+      const matrixSheet = [
+        ['Persona/Bien', ...state.items],
+        ...state.persons.map((p, i) => [p, ...state.values[i]])
+      ];
+      const ws1 = XLSX.utils.aoa_to_sheet(matrixSheet);
+      XLSX.utils.book_append_sheet(wb, ws1, 'Valoraciones');
+
+      const bundles = state.persons.map((p, i) => {
+        const items = state.items.filter((_, idx) => lastResult.assign[idx] === i).join(', ') || 'Sin bienes';
+        return [p, items, lastResult.utilities[i]];
+      });
+      const ws2 = XLSX.utils.aoa_to_sheet([
+        ['Persona', 'Bienes asignados', 'Utilidad'],
+        ...bundles,
+        [],
+        ['Métrica', 'Valor'],
+        ['Utilidad mínima', lastResult.minU],
+        ['Utilidad total', lastResult.sumU],
+        ['Dispersión', Number(lastResult.variance.toFixed(2))],
+        ['Envidias detectadas', lastResult.envyCount]
+      ]);
+      XLSX.utils.book_append_sheet(wb, ws2, 'Resultado');
+
+      XLSX.writeFile(wb, 'reparto-justo-laboratorio.xlsx');
+    }
+
+    document.getElementById('loadExampleBtn').addEventListener('click', () => {
+      state = JSON.parse(JSON.stringify(examples[exampleSelect.value]));
+      renderTable();
+      stepsDiv.innerHTML = '';
+      allocationDiv.innerHTML = '';
+      metricsDiv.innerHTML = '';
+      lastResult = null;
+    });
+    document.getElementById('addPersonBtn').addEventListener('click', addPerson);
+    document.getElementById('addItemBtn').addEventListener('click', addItem);
+    document.getElementById('removePersonBtn').addEventListener('click', removePerson);
+    document.getElementById('removeItemBtn').addEventListener('click', removeItem);
+    document.getElementById('solveBtn').addEventListener('click', solve);
+    document.getElementById('exportPdfBtn').addEventListener('click', exportPDF);
+    document.getElementById('exportExcelBtn').addEventListener('click', exportExcel);
+
+    initExamples();
+    renderTable();
+  </script>
+</body>
+</html>
